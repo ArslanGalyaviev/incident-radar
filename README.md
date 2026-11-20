@@ -76,3 +76,134 @@ go run ./cmd/incident-radar -p http://127.0.0.1:8000/access.txt -f json
 ```bash
 go test ./cmd/incident-radar -v
 ```
+
+### Пример отчета (JSON)
+```json
+{
+  "files": [
+    "sample_logs/access.txt"
+  ],
+  "totalRequestsCount": 7,
+  "responseSizeInBytes": {
+    "average": 300,
+    "max": 600,
+    "p95": 600
+  },
+  "resources": [
+    {
+      "resource": "/api/orders",
+      "count": 4
+    },
+    {
+      "resource": "/api/orders/42",
+      "count": 1
+    },
+    {
+      "resource": "/downloads/product_1",
+      "count": 1
+    },
+    {
+      "resource": "/health",
+      "count": 1
+    }
+  ],
+  "responseCodes": [
+    {
+      "code": 200,
+      "count": 3
+    },
+    {
+      "code": 201,
+      "count": 1
+    },
+    {
+      "code": 304,
+      "count": 1
+    },
+    {
+      "code": 404,
+      "count": 1
+    },
+    {
+      "code": 500,
+      "count": 1
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "HTTP/1.1",
+      "count": 5
+    },
+    {
+      "protocol": "HTTP/2.0",
+      "count": 2
+    }
+  ],
+  "weekdays": [
+    {
+      "day": "Monday",
+      "count": 1
+    },
+    {
+      "day": "Friday",
+      "count": 1
+    },
+    {
+      "day": "Saturday",
+      "count": 3
+    },
+    {
+      "day": "Sunday",
+      "count": 2
+    }
+  ]
+}
+```
+
+### Пример отчета (Markdown)
+# Incident Radar Report
+
+## Summary
+
+| Metric | Value |
+| :--- | :--- |
+| Total Requests | 7 |
+| Average Response Size | 300.00 |
+| Max Response Size | 600 |
+| P95 Response Size | 600 |
+
+## Top Resources
+
+| Resource | Count |
+| :--- | :--- |
+| /api/orders | 4 |
+| /api/orders/42 | 1 |
+| /downloads/product_1 | 1 |
+| /health | 1 |
+
+## Response Codes
+
+| Code | Count |
+| :--- | :--- |
+| 200 OK | 3 |
+| 201 Created | 1 |
+| 304 Not Modified | 1 |
+| 404 Not Found | 1 |
+| 500 Internal Server Error | 1 |
+
+## Protocols
+
+| Protocol | Count |
+| :--- | :--- |
+| HTTP/1.1 | 5 |
+| HTTP/2.0 | 2 |
+
+## Weekday Distribution
+
+| Day | Count |
+| :--- | :--- |
+| Monday | 1 |
+| Friday | 1 |
+| Saturday | 3 |
+| Sunday | 2 |
+
