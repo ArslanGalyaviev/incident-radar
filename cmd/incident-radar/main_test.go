@@ -56,8 +56,9 @@ func TestRun_File(t *testing.T) {
 
 func TestRun_Glob(t *testing.T) {
 	dir := t.TempDir()
-	createTempLogFile(t, dir, "a.log", "line1\n")
-	createTempLogFile(t, dir, "b.txt", "line1\nline2\n")
+	validLog := `93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /test HTTP/1.1" 200 100 "-" "curl"`
+	createTempLogFile(t, dir, "a.log", validLog+"\n")
+	createTempLogFile(t, dir, "b.txt", validLog+"\n")
 
 	globPattern := filepath.Join(dir, "*")
 
@@ -70,7 +71,7 @@ func TestRun_Glob(t *testing.T) {
 func TestRun_URL(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("fake log line1\n fake log line2\n"))
+		_, _ = w.Write([]byte(`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /test HTTP/1.1" 200 100 "-" "curl"` + "\n"))
 	}))
 	defer server.Close()
 
@@ -142,6 +143,8 @@ func TestProcessReader(t *testing.T) {
 	stats := &Stats{
 		StatusCodes: make(map[int]int),
 		Resources:   make(map[string]int),
+		Protocols:   make(map[string]int),
+		Weekdays:    make(map[time.Weekday]int),
 	}
 
 	err := processReader(strings.NewReader(logData), stats, time.Time{}, time.Time{})
@@ -226,11 +229,13 @@ func TestProcessReader_DateFiltering(t *testing.T) {
 
 	fromTime, _ := time.Parse("2006-01-02", "2026-03-01")
 	toTime, _ := time.Parse("2006-01-02", "2026-03-02")
-	toTime = toTime.Add(24 * time.Hour) // Добавляем день, как в main.go
+	toTime = toTime.Add(24 * time.Hour)
 
 	stats := &Stats{
 		StatusCodes: make(map[int]int),
 		Resources:   make(map[string]int),
+		Protocols:   make(map[string]int),
+		Weekdays:    make(map[time.Weekday]int),
 	}
 
 	err := processReader(strings.NewReader(logData), stats, fromTime, toTime)
@@ -243,5 +248,35 @@ func TestProcessReader_DateFiltering(t *testing.T) {
 	}
 	if stats.ProcessedLines != 3 {
 		t.Errorf("Ожидалось 3 прочитанных строки, получено %d", stats.ProcessedLines)
+	}
+}
+
+func TestGenerators(t *testing.T) {
+	data := ReportData{
+		TotalRequestsCount:  1,
+		ResponseSizeInBytes: ResponseSize{Average: 100, Max: 100, P95: 100},
+		Resources:           []ResourceStat{{Name: "/test", Count: 1}},
+		ResponseCodes:       []CodeStat{{Code: 200, Count: 1}},
+		Protocols:           []ProtocolStat{{Protocol: "HTTP/1.1", Count: 1}},
+		Weekdays:            []WeekdayStat{{Day: "Monday", Count: 1}},
+	}
+
+	md := generateMarkdown(data)
+	if !strings.Contains(md, "# Incident Radar Report") || !strings.Contains(md, "| /test | 1 |") {
+		t.Error("generateMarkdown вернул неверный результат")
+	}
+
+	adoc := generateASCIIDoc(data)
+	if !strings.Contains(adoc, "= Incident Radar Report") || !strings.Contains(adoc, "|===") {
+		t.Error("generateASCIIDoc вернул неверный результат")
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.md")
+	if err := saveReport(path, []byte("test")); err != nil {
+		t.Fatalf("Ошибка сохранения: %v", err)
+	}
+	if err := saveReport(path, []byte("test2")); err == nil {
+		t.Error("Ожидалась ошибка при перезаписи файла")
 	}
 }
