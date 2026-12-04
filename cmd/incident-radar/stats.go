@@ -70,7 +70,8 @@ func buildReportData(stats *Stats, sourceList []string) ReportData {
 		for _, s := range stats.Sizes {
 			sum += int64(s)
 		}
-		data.ResponseSizeInBytes.Average = float64(sum) / float64(len(stats.Sizes))
+		avg := float64(sum) / float64(len(stats.Sizes))
+		data.ResponseSizeInBytes.Average = math.Round(avg*100) / 100
 		sort.Ints(stats.Sizes)
 
 		p95Index := int(math.Ceil(0.95*float64(len(stats.Sizes)))) - 1

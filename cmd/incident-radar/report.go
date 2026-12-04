@@ -10,6 +10,11 @@ import (
 func generateMarkdown(data ReportData) string {
 	var sb strings.Builder
 	sb.WriteString("# Incident Radar Report\n\n")
+	sb.WriteString("## Files\n\n")
+	for _, file := range data.Files {
+		fmt.Fprintf(&sb, "- %s\n", file)
+	}
+	sb.WriteString("\n")
 	sb.WriteString("## Summary\n\n")
 	sb.WriteString("| Metric | Value |\n")
 	sb.WriteString("| :--- | :--- |\n")
@@ -74,7 +79,11 @@ func saveReport(path string, content []byte) error {
 func generateASCIIDoc(data ReportData) string {
 	var sb strings.Builder
 	sb.WriteString("= Incident Radar Report\n\n")
-
+	sb.WriteString("== Files\n\n")
+	for _, file := range data.Files {
+		fmt.Fprintf(&sb, "* %s\n", file)
+	}
+	sb.WriteString("\n")
 	sb.WriteString("== Summary\n\n")
 	sb.WriteString("[cols=\"2,1\"]\n|===\n| Metric | Value\n")
 	fmt.Fprintf(&sb, "| Total Requests | %d\n", data.TotalRequestsCount)

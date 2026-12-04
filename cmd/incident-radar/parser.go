@@ -59,42 +59,46 @@ func parseLogLine(line string) (LogRecord, error) {
 
 func processReader(r io.Reader, stats *Stats, fromTime, toTime time.Time) error {
 	reader := bufio.NewReader(r)
+
 	for {
 		line, err := reader.ReadString('\n')
-		if len(line) > 0 {
-			line = strings.TrimRight(line, "\r\n")
-			if strings.TrimSpace(line) != "" {
-				stats.ProcessedLines++
-				record, parseErr := parseLogLine(line)
-				if parseErr != nil {
-					stats.MalformedLines++
-					fmt.Fprintln(os.Stderr, "WARN: skipped malformed log line")
-					continue
-				}
-				if !fromTime.IsZero() && record.Time.Before(fromTime) {
-					continue
-				}
-				if !toTime.IsZero() && record.Time.After(toTime) {
-					continue
-				}
 
-				stats.TotalRequests++
-				stats.StatusCodes[record.Status]++
-				stats.Resources[record.Resource]++
-				stats.Protocols[record.Protocol]++
-				stats.Weekdays[record.Time.Weekday()]++
-				stats.Sizes = append(stats.Sizes, record.Size)
-				if record.Size > stats.MaxSize {
-					stats.MaxSize = record.Size
+		if err != nil && err != io.EOF {
+			return err
+		}
+
+		line = strings.TrimRight(line, "\r\n")
+
+		if strings.TrimSpace(line) != "" {
+			stats.ProcessedLines++
+			record, parseErr := parseLogLine(line)
+
+			if parseErr != nil {
+				stats.MalformedLines++
+				fmt.Fprintln(os.Stderr, "WARN: skipped malformed log line")
+			} else {
+				validFrom := fromTime.IsZero() || !record.Time.Before(fromTime)
+				validTo := toTime.IsZero() || record.Time.Before(toTime)
+
+				if validFrom && validTo {
+					stats.TotalRequests++
+					stats.StatusCodes[record.Status]++
+					stats.Resources[record.Resource]++
+					stats.Protocols[record.Protocol]++
+					stats.Weekdays[record.Time.Weekday()]++
+					stats.Sizes = append(stats.Sizes, record.Size)
+
+					if record.Size > stats.MaxSize {
+						stats.MaxSize = record.Size
+					}
 				}
 			}
 		}
+
 		if err == io.EOF {
 			break
 		}
-		if err != nil {
-			return err
-		}
 	}
+
 	return nil
 }
